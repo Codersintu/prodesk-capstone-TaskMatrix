@@ -1,7 +1,10 @@
 import z from "zod";
 import { fetchBackend } from "../../../../../../lib/http/server";
 
-export async function POST(request: Request, { params }: { params: { declineId: string } }) {
+export async function POST(
+    request: Request,
+    { params }: { params: Promise<{ declineId: string }> },
+) {
     try {
         const { declineId } = await params;
         const declineIdResult = z.string().uuid().safeParse(declineId);

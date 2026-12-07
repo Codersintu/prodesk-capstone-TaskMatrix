@@ -1,7 +1,10 @@
 import z from "zod";
 import { fetchBackend } from "../../../../../../lib/http/server";
 
-export async function DELETE(request: Request, {params}: {params: {memberId: string}}) {
+export async function DELETE(
+    request: Request,
+    { params }: { params: Promise<{ memberId: string }> },
+) {
     try {
     const { memberId } = await params;
     const memberIdResult = z.string().uuid().safeParse(memberId);

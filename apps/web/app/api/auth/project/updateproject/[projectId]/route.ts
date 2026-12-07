@@ -1,7 +1,10 @@
 import z from "zod";
 import { fetchBackend } from "../../../../../../lib/http/server";
 
-export async function PUT(request: Request, { params }: { params: { projectId: string } }) {
+export async function PUT(
+    request: Request,
+    { params }: { params: Promise<{ projectId: string }> },
+) {
 try {
     const { projectId } = await params;
     const projectIdResult = z.string().uuid().safeParse(projectId);

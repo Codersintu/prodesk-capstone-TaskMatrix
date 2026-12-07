@@ -1,7 +1,10 @@
 import z from "zod";
 import { fetchBackend } from "../../../../../lib/http/server";
 
-export async function GET(request: Request, { params }: { params: { workspaceId: string } }) {
+export async function GET(
+    request: Request,
+    { params }: { params: Promise<{ workspaceId: string }> },
+) {
     try {
         const {workspaceId} = await params;
 
