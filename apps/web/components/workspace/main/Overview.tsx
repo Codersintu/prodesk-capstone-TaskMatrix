@@ -1,8 +1,7 @@
-import OverviewCard from "@repo/ui/overviewCard";
-import ProjectCard from "./project/projectCard";
 import { useQuery } from "@tanstack/react-query";
 import { getWorkspaceDetails } from "../../../lib/http/client";
 import OverviewSkeleton from "./OverviewSkeleton";
+import OverviewCard from "./overviewCard";
 
 type OverviewProjectCardProps = {
   title: string;
