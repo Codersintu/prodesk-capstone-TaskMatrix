@@ -17,7 +17,7 @@ model User {
   accounts           Account[]
   sessions           Session[]
   createdWorkspaces  Workspace[]     @relation("WorkspaceCreator")
-  memberships        Membership[]
+  memberships        Membership[]    @relation("MembershipUser")
   createdProjects    Project[]       @relation("ProjectCreator")
   createdTasks       Task[]          @relation("TaskCreator")
   assignedTasks      TaskAssignee[]
@@ -25,6 +25,7 @@ model User {
   activityLogs       ActivityLog[]   @relation("ActivityActor")
   projectMemberships ProjectMember[]
   notification       Notification[]
+  sentInvitations    Membership[]     @relation("MembershipInviter")
 }
 
 model Account {
@@ -81,12 +82,14 @@ model Membership {
   id          String           @id @default(uuid())
   userId      String
   workspaceId String
+  invitedById String?
   role        WorkspaceRole    @default(MEMBER)
   status      MembershipStatus @default(INVITED)
   joinedAt    DateTime?
   createdAt   DateTime         @default(now())
-  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User             @relation("MembershipUser", fields: [userId], references: [id], onDelete: Cascade)
   workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy   User?             @relation("MembershipInviter", fields: [invitedById], references: [id], onDelete: SetNull)
 
   @@unique([workspaceId, userId])
   @@index([userId, status])
