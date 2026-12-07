@@ -7,6 +7,7 @@ import prisma from "@repo/db/index";
 import z from "zod";
 
 export const ProjectValidator: RequestHandler = (req, res, next) => {
+  console.log("Validating project data:", req.body);
   const result = projectSchema.safeParse(req.body);
   if (!result.success) {
     res.status(400).json({
@@ -79,18 +80,32 @@ export const createProject: RequestHandler = async (req, res) => {
         ...new Set([createdById, ...projectMemberIds]),
      ];
 
-    const project = await prisma.project.create({
-      data: {
-        createdById,
-        workspaceId,
-        name,
-        description,
-        status,
-        deadline,
-        members: {
-          create: memberIdsToCreate.map((userId: string)=>({userId})),
+    const project = await prisma.$transaction(async (tx) => {
+      const createdProject = await tx.project.create({
+        data: {
+          createdById,
+          workspaceId,
+          name,
+          description,
+          status,
+          deadline,
+          members: {
+            create: memberIdsToCreate.map((userId: string) => ({ userId })),
+          },
         },
-      },
+      });
+
+      await tx.activityLog.create({
+        data: {
+          workspaceId,
+          actorId: createdById,
+          action: "PROJECT_CREATED",
+          entityType: "PROJECT",
+          entityId: createdProject.id,
+        },
+      });
+
+      return createdProject;
     });
 
     return res.status(201).json({ project });
@@ -139,8 +154,15 @@ export const getAllProjectByWorkspace: RequestHandler = async (req, res) => {
       return;
     }
 
+    const currentUserRole = workspace.memberships[0]?.role ?? null;
+    const canViewAllProjects =
+      currentUserRole === "OWNER" || currentUserRole === "ADMIN";
+
     const projects = await prisma.project.findMany({
-      where: { workspaceId },
+      where: {
+        workspaceId,
+        ...(canViewAllProjects ? {} : { members: { some: { userId } } }),
+      },
       select: {
         id: true,
         name: true,
@@ -151,24 +173,148 @@ export const getAllProjectByWorkspace: RequestHandler = async (req, res) => {
         createdBy: {
           select: { id: true, name: true, email: true, image: true },
         },
-        members:{
-          select:{
-            user:{
-              select:{ id: true, email: true, name: true},
-            }
-          }
-        }
-
+        members: {
+          select: {
+            user: {
+              select: { id: true, name: true, email: true, image: true },
+            },
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
 
     return res.status(200).json({
       projects,
-      currentUserRole: workspace.memberships[0]?.role ?? null,
+      currentUserRole,
     });
   } catch (error) {
     console.error("Failed to get workspace projects:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
 };
+
+export const DeleteProject: RequestHandler = async (req, res) => {
+  const projectIdResult = z.string().uuid().safeParse(req.params.projectId);
+
+  if (!projectIdResult.success) {
+    res.status(400).json({ message: "Invalid project ID" });
+    return;
+  }
+  try {
+    const userId = res.locals.userId;
+    const projectId = projectIdResult.data;
+
+    const project = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: {
+        id: true,
+        name: true,
+        workspaceId: true,
+      },
+    });
+
+    if (!project) {
+      res.status(404).json({ message: "Project not found" });
+      return;
+    }
+
+    const membership = await prisma.membership.findUnique({
+      where: {
+        workspaceId_userId: { 
+          workspaceId: project.workspaceId,
+          userId,
+        },
+      },
+      select: { role: true, status: true },
+    });
+
+    if (
+      !membership ||
+      membership.status !== "ACTIVE" ||
+      (membership.role !== "OWNER" && membership.role !== "ADMIN")
+    ) {
+      res.status(403).json({ message: "You cannot delete this project" });
+      return;
+    }
+
+    await prisma.project.delete({
+      where: { id: projectId },
+    });
+
+    return res.status(200).json({ message: "Project deleted successfully" });
+
+  } catch (error) {
+    console.error("Failed to delete project:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+}
+
+export const updateProject: RequestHandler = async (req, res) => {
+  const projectIdResult = z.string().uuid().safeParse(req.params.projectId);
+
+  if (!projectIdResult.success) {
+    res.status(400).json({ message: "Invalid project ID" });
+    return;
+  }
+  try {
+    const userId = res.locals.userId;
+    const projectId = projectIdResult.data;
+    const { name, description, status, deadline } = req.body;
+    console.log("Received project update request:", {
+      projectId,
+      name,
+      description,
+      status,
+      deadline,
+    });
+
+    const project = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: {
+        id: true,
+        workspaceId: true,
+      },
+    });
+
+    if (!project) {
+      res.status(404).json({ message: "Project not found" });
+      return;
+    }
+
+    const membership = await prisma.membership.findUnique({
+      where: {
+        workspaceId_userId: {
+          workspaceId: project.workspaceId,
+          userId,
+        },
+      },
+      select: { role: true, status: true },
+    });
+
+    if (
+      !membership ||
+      membership.status !== "ACTIVE" ||
+      (membership.role !== "OWNER" && membership.role !== "ADMIN")
+    ) {
+      res.status(403).json({ message: "You cannot update this project" });
+      return;
+    }
+
+    const updatedProject = await prisma.project.update({
+      where: { id: projectId },
+      data: {
+        name,
+        description,
+        status,
+        deadline,
+      },
+    });
+
+    return res.status(200).json({ message: "Project updated successfully", project: updatedProject });
+
+  } catch (error) {
+    console.error("Failed to update project:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+}

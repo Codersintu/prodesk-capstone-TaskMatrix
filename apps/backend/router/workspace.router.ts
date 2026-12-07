@@ -4,6 +4,7 @@ import {
   createWorkspace,
   getWorkspaceByuserId,
   getWorkspaceByworkspaceId,
+  getWorkspacedetailsByworkspaceId,
   validateWorkspace,
 } from "../controller/workspace.controller";
 
@@ -16,5 +17,7 @@ router.get(
   requireAuth,
   getWorkspaceByworkspaceId,
 );
+
+router.get("/workspacedetails/:workspaceId", requireAuth, getWorkspacedetailsByworkspaceId);
 
 export default router;

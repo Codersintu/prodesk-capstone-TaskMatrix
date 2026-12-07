@@ -3,18 +3,19 @@ import z from "zod";
 import prisma from "@repo/db/index";
 import { membershipSchema } from "../validator/membership.validator";
 
-export const validateWorkspaceId: RequestHandler = (req, res, next) => {
-  const workspaceIdResult = z.string().uuid().safeParse(req.params.workspaceId);
+export const validateParamsId: RequestHandler = (req, res, next) => {
+  const [paramId] = Object.values(req.params);
+  const workspaceIdResult = z.string().uuid().safeParse(paramId);
 
   if (!workspaceIdResult.success) {
     res.status(400).json({
-      message: "Invalid workspace ID",
+      message: "Invalid ID",
       errors: workspaceIdResult.error.issues,
     });
     return;
   }
 
-  res.locals.workspaceId = workspaceIdResult.data;
+  res.locals.paramsId = workspaceIdResult.data;
   next();
 };
 
@@ -35,7 +36,7 @@ export const MembershipValidator: RequestHandler = (req, res, next) => {
 
 export const membershipCreate: RequestHandler = async (req, res) => {
   const requesterId = res.locals.userId;
-  const workspaceId: string = res.locals.workspaceId;
+  const workspaceId: string = res.locals.paramsId;
 
   if (typeof requesterId !== "string") {
     res.status(401).json({ message: "Unauthorized" });
@@ -150,7 +151,7 @@ export const membershipCreate: RequestHandler = async (req, res) => {
 
 export const acceptMembershipInvitation: RequestHandler = async (req, res) => {
   const userId = res.locals.userId;
-  const workspaceId: string = res.locals.workspaceId;
+  const workspaceId: string = res.locals.paramsId;
 
   if (typeof userId !== "string") {
     res.status(401).json({ message: "Unauthorized" });
@@ -210,6 +211,51 @@ export const acceptMembershipInvitation: RequestHandler = async (req, res) => {
   }
 };
 
+export const declineMembershipInvitation: RequestHandler = async (req, res) => {
+  const userId = res.locals.userId;
+  const membershipId = res.locals.paramsId;
+
+  if (typeof userId !== "string") {
+    res.status(401).json({ message: "Unauthorized" });
+    return;
+  };
+
+  try {
+    const result = await prisma.membership.deleteMany({
+      where: {
+        id: membershipId,
+        userId,
+        status: "INVITED",
+      },
+    });
+
+    if (result.count === 0) {
+      const membership = await prisma.membership.findUnique({
+        where: {
+          id: membershipId,
+        },
+        select: { status: true },
+      });
+
+      if (!membership) {
+        res.status(404).json({ message: "Invitation not found" });
+        return;
+      };
+
+      if (membership.status !== "INVITED") {
+        res.status(403).json({ message: "This invitation cannot be declined" });
+        return;
+      };
+    };
+
+    return res.status(200).json({ message: "Invitation declined" });
+  } catch (error: unknown) {
+    console.error("Failed to decline workspace invitation:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  };
+};
+
+
 export const getMyInvitations: RequestHandler = async (req, res) => {
   const userId = res.locals.userId;
 
@@ -247,3 +293,136 @@ export const getMyInvitations: RequestHandler = async (req, res) => {
     return res.status(500).json({ message: "Internal server error" });
   }
 };
+
+
+export const deleteMemberfromWorkspace: RequestHandler = async (req, res) => {
+  const membershipId = res.locals.paramsId;
+  const requesterId = res.locals.userId;
+
+  try {
+    const membership = await prisma.membership.findUnique({
+      where: { id: membershipId },
+      select: { workspaceId: true, userId: true, role: true },
+    });
+    
+    if (!membership) {
+      res.status(404).json({ message: "Membership not found" });
+      return;
+    }
+
+    if (membership.userId === requesterId) {
+      res.status(400).json({ message: "You cannot remove yourself from the workspace" });
+      return;
+    }
+
+    const requesterMembership = await prisma.membership.findUnique({
+      where: {
+        workspaceId_userId: {
+          workspaceId: membership.workspaceId,
+          userId: requesterId,
+        },
+      },
+      select: { role: true, status: true },
+    });
+
+    if(!requesterMembership || requesterMembership.status !== "ACTIVE" || (requesterMembership.role !== "OWNER" && requesterMembership.role !== "ADMIN")) {
+      res.status(403).json({ message: "You are not authorized to remove members from this workspace" });
+      return;
+    }
+
+    const deletedMembership = await prisma.membership.delete({
+      where: { id: membershipId },
+    });
+
+    return res.status(200).json({ message: "Member removed from workspace" });
+
+  } catch (error) {
+    return res.status(500).json({ message: "Internal server error" });
+  }
+}
+
+export const updateMemberfromWorkspace: RequestHandler = async (req, res) => {
+  const membershipId = res.locals.paramsId;
+  const requesterId = res.locals.userId;
+  const bodyResult = z
+    .object({ role: z.enum(["ADMIN", "MEMBER"]) })
+    .safeParse(req.body);
+
+  if (!bodyResult.success) {
+    res.status(400).json({
+      message: "Invalid member role",
+      errors: bodyResult.error.issues,
+    });
+    return;
+  }
+
+  try {
+    if (typeof requesterId !== "string") {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+
+    const { role } = bodyResult.data;
+
+    const membership = await prisma.membership.findUnique({
+      where: { id: membershipId },
+      select: { workspaceId: true, userId: true, role: true },
+    });
+
+    if(!membership) {
+      res.status(404).json({ message: "Membership not found" });
+      return;
+    }
+
+    if(membership.userId === requesterId) {
+      res.status(400).json({ message: "You cannot change your own role" });
+      return;
+    }
+
+    const requesterMembership = await prisma.membership.findUnique({
+      where: {
+        workspaceId_userId: {
+          workspaceId: membership.workspaceId,
+          userId: requesterId,
+        },
+      },
+      select: { role: true, status: true },
+    });
+
+    if(!requesterMembership || requesterMembership.status !== "ACTIVE" || (requesterMembership.role !== "OWNER" && requesterMembership.role !== "ADMIN")) {
+      res.status(403).json({ message: "You are not authorized to change member roles in this workspace" });
+      return;
+    }
+
+    if (
+      requesterMembership.role === "ADMIN" &&
+      membership.role === "ADMIN"
+    ) {
+      res.status(403).json({
+        message: "Only an owner can change an admin's role",
+      });
+      return;
+    }
+
+    const updatedMembership = await prisma.membership.update({
+      where: { id: membershipId },
+      data: { role },
+      select: {
+        id: true,
+        role: true,
+        status: true,
+        user: {
+          select: { id: true, name: true, email: true, image: true },
+        },
+      },
+    });
+    return res.status(200).json({
+      message: "Member role updated",
+      membership: updatedMembership,
+    });
+
+  } catch (error) {
+    console.error("Failed to update member role:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+}

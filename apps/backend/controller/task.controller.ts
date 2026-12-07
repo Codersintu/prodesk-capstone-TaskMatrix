@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { taskSchema } from "../validator/task.validator";
+import { taskSchema, updateTaskStatusSchema } from "../validator/task.validator";
 import prisma from "@repo/db/index";
 import z from "zod";
 
@@ -109,29 +109,43 @@ export const createTask: RequestHandler = async (req, res) => {
       }
     }
 
-    const task = await prisma.task.create({
-      data: {
-        projectId,
-        createdById,
-        title,
-        description,
-        priority,
-        status,
-        startDate,
-        dueDate,
-        assignees: {
-          create: assigneeIds.map((userId: string) => ({ userId })),
+    const task = await prisma.$transaction(async (tx) => {
+      const createdTask = await tx.task.create({
+        data: {
+          projectId,
+          createdById,
+          title,
+          description,
+          priority,
+          status,
+          startDate,
+          dueDate,
+          assignees: {
+            create: assigneeIds.map((userId: string) => ({ userId })),
+          },
         },
-      },
-      include: {
-        assignees: {
-          include: {
-            user: {
-              select: { id: true, name: true, email: true, image: true },
+        include: {
+          assignees: {
+            include: {
+              user: {
+                select: { id: true, name: true, email: true, image: true },
+              },
             },
           },
         },
-      },
+      });
+
+      await tx.activityLog.create({
+        data: {
+          workspaceId: project.workspaceId,
+          actorId: createdById,
+          action: "TASK_CREATED",
+          entityType: "TASK",
+          entityId: createdTask.id,
+        },
+      });
+
+      return createdTask;
     });
 
     return res.status(201).json({ task });
@@ -219,3 +233,120 @@ export const getTasksByProject: RequestHandler = async (req, res) => {
     return res.status(500).json({ message: "Internal server error" });
   }
 };
+
+export const updateTaskStatus: RequestHandler = async (req, res)=> {
+  const taskIdResult = z.string().uuid().safeParse(req.params.taskId);
+
+  if(!taskIdResult.success){
+    res.status(400).json({message: "Invalid task Id"});
+    return;
+  }
+
+  const bodyResult = updateTaskStatusSchema.safeParse(req.body);
+  if(!bodyResult.success) {
+    res.status(400).json({message: "Invalid task status"})
+    return;
+  }
+
+  try {
+      const userId= res.locals.userId;
+      const taskId= taskIdResult.data;
+      const {status}= bodyResult.data;
+
+      const task = await prisma.task.findUnique({
+        where: {
+          id: taskId
+        },
+        select: {
+          id: true,
+          projectId: true,
+          status: true,
+          project: {
+            select: {
+              workspaceId: true,
+              createdById: true,
+            },
+          },
+        },
+      });
+
+      if (!task) {
+        res.status(404).json({ message: "Task not found" });
+        return;
+      }
+
+      const [workspaceMembership, projectMembership] = await Promise.all([
+        prisma.membership.findUnique({
+          where: {
+            workspaceId_userId: {
+              workspaceId: task.project.workspaceId,
+              userId,
+            },
+          },
+          select: { status: true, role: true },
+        }),
+        prisma.projectMember.findUnique({
+          where: {
+            projectId_userId: {
+              projectId: task.projectId,
+              userId,
+            },
+          },
+          select: { id: true },
+        }),
+      ]);
+
+      const isWorkspaceAdmin =
+        workspaceMembership?.status === "ACTIVE" &&
+        (workspaceMembership.role === "OWNER" ||
+          workspaceMembership.role === "ADMIN");
+      const canUpdateTask =
+        workspaceMembership?.status === "ACTIVE" &&
+        (task.project.createdById === userId ||
+          projectMembership !== null ||
+          isWorkspaceAdmin);
+
+      if (!canUpdateTask) {
+        return res.status(403).json({
+          message: "You are not allowed to update this task's status",
+        });
+      }
+
+      const updateTask = await prisma.$transaction(async (tx) => {
+        const updatedTask = await tx.task.update({
+          where: { id: taskId },
+          data: { status },
+          select: {
+            id: true,
+            title: true,
+            status: true,
+            startDate: true,
+            dueDate: true,
+            updatedAt: true,
+          },
+        });
+
+        if (task.status !== status) {
+          await tx.activityLog.create({
+            data: {
+              workspaceId: task.project.workspaceId,
+              actorId: userId,
+              action: "TASK_STATUS_UPDATED",
+              entityType: "TASK",
+              entityId: taskId,
+              metadata: { oldStatus: task.status, newStatus: status },
+            },
+          });
+        }
+
+        return updatedTask;
+      });
+
+      return res.status(200).json({ updateTask });
+
+  } catch (error) {
+    console.error("Failed to update task status:", error);
+    return res.status(500).json({ message: "Internal server Error" });
+
+  }
+}

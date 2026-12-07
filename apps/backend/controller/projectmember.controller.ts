@@ -48,7 +48,7 @@ export const validateDeleteProjectMember: RequestHandler = (req, res, next) => {
 export const addProjectMember: RequestHandler = async (req, res) => {
   const requesterId = res.locals.userId;
   const projectId: string = res.locals.projectId;
-  const { userId: newMemberId } = req.body;
+  const newMemberIds: string[] = req.body.userId;
 
   if (typeof requesterId !== "string") {
     res.status(401).json({ message: "Unauthorized" });
@@ -94,27 +94,47 @@ export const addProjectMember: RequestHandler = async (req, res) => {
       return;
     }
 
-    const targetMembership = await prisma.membership.findUnique({
+    const activeWorkspaceMembers = await prisma.membership.findMany({
       where: {
-        workspaceId_userId: {
-          workspaceId: project.workspaceId,
-          userId: newMemberId,
-        },
+        workspaceId: project.workspaceId,
+        userId: { in: newMemberIds },
+        status: "ACTIVE",
       },
-      select: { status: true },
+      select: { userId: true },
     });
 
-    if (targetMembership?.status !== "ACTIVE") {
+    if (activeWorkspaceMembers.length !== newMemberIds.length) {
       res.status(400).json({
-        message: "The user must be an active member of the workspace",
+        message: "Every user must be an active member of the workspace",
       });
       return;
     }
+
+    const existingProjectMembers = await prisma.projectMember.findMany({
+      where: {
+        projectId,
+        userId: { in: newMemberIds },
+      },
+      select: { userId: true },
+    });
+
+    if (existingProjectMembers.length > 0) {
+      res.status(409).json({
+        message: "One or more users are already members of this project",
+        userIds: existingProjectMembers.map(({ userId }) => userId),
+      });
+      return;
+    }
+
     const result = await prisma.$transaction(async (tx) => {
-      const projectMember = await tx.projectMember.create({
-        data: {
+      await tx.projectMember.createMany({
+        data: newMemberIds.map((userId) => ({ projectId, userId })),
+      });
+
+      const projectMembers = await tx.projectMember.findMany({
+        where: {
           projectId,
-          userId: newMemberId,
+          userId: { in: newMemberIds },
         },
         include: {
           user: {
@@ -123,18 +143,18 @@ export const addProjectMember: RequestHandler = async (req, res) => {
         },
       });
 
-      const activity = await tx.activityLog.create({
-        data: {
+      await tx.activityLog.createMany({
+        data: newMemberIds.map((userId) => ({
           workspaceId: project.workspaceId,
           actorId: requesterId,
           action: "PROJECT_MEMBER_ADDED",
           entityType: "PROJECT",
           entityId: projectId,
-          metadata: { projectId },
-        },
+          metadata: { projectId, userId },
+        })),
       });
 
-      return { projectMember, activity };
+      return projectMembers;
     });
 
     return res.status(201).json({ result });

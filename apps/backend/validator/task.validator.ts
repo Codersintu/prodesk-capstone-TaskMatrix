@@ -16,5 +16,10 @@ export const taskSchema=z.object({
     dueDate: z.coerce.date().nullable().optional()
 })
 
+export const updateTaskStatusSchema = z.object({
+  status: z.enum(["TODO", "IN_PROGRESS", "IN_REVIEW", "DONE"]),
+});
+
+export type updateTaskStatusInput = z.infer<typeof updateTaskStatusSchema>
 export type taskInput = z.infer<typeof taskSchema>
 

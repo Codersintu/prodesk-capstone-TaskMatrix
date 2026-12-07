@@ -2,10 +2,13 @@ import { Router } from "express";
 import { requireAuth } from "../middleware/requireAuth";
 import {
   acceptMembershipInvitation,
+  declineMembershipInvitation,
+  deleteMemberfromWorkspace,
   getMyInvitations,
   membershipCreate,
   MembershipValidator,
-  validateWorkspaceId,
+  updateMemberfromWorkspace,
+  validateParamsId,
 } from "../controller/membership.controller";
 
 const router = Router();
@@ -15,7 +18,7 @@ router.get("/me/invitations", requireAuth, getMyInvitations);
 router.post(
   "/workspaces/:workspaceId/members",
   requireAuth,
-  validateWorkspaceId,
+  validateParamsId,
   MembershipValidator,
   membershipCreate,
 );
@@ -23,8 +26,28 @@ router.post(
 router.post(
   "/workspaces/:workspaceId/invitations/accept",
   requireAuth,
-  validateWorkspaceId,
+  validateParamsId,
   acceptMembershipInvitation,
+);
+
+router.post(
+  "/memberships/:membershipId/invitations/decline",
+  requireAuth,
+  declineMembershipInvitation,
+);
+
+router.delete(
+  "/memberships/:membershipId/delete",
+  requireAuth,
+  validateParamsId,
+  deleteMemberfromWorkspace,
+);
+
+router.put(
+  "/memberships/:membershipId/update",
+  requireAuth,
+  validateParamsId,
+  updateMemberfromWorkspace
 );
 
 export default router;

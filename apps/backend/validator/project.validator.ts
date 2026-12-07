@@ -12,7 +12,7 @@ export const projectSchema=z.object({
             })
             .optional()
             .default([]),
-})
+});
 
-export type projectInput = z.infer<typeof projectSchema>
+export type projectInput = z.infer<typeof projectSchema>;
 
