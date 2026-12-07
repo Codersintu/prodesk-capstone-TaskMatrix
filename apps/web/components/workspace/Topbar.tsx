@@ -8,6 +8,7 @@ import ArrowDown from "./Icon/ArrowDown";
 import ArrowUp from "./Icon/ArrowUp";
 import WorkspaceList from "./main/workspace/WorkspaceList";
 import CreateworkspaceModel from "./main/workspace/CreateworkspaceModel";
+import Link from "next/link";
 
 type TopbarProps = {
   workspace: WorkspaceSummary;
@@ -28,7 +29,9 @@ export default function Topbar({ workspace, workspaces }: TopbarProps) {
       <div className="relative z-20 border-b border-gray-400">
         <div className="flex items-center justify-between px-10 py-2">
           <div className="flex items-center justify-center gap-10">
+            <Link href={"/"}>
             <h1 className="text-2xl font-semibold">TaskMatrix</h1>
+            </Link>
 
             <div className="relative flex flex-col items-center justify-center rounded-md border border-[#242424] px-8">
               <p className="text-[9px] font-medium uppercase tracking-wide text-[#8a8a8a]">
@@ -43,7 +46,7 @@ export default function Topbar({ workspace, workspaces }: TopbarProps) {
                 onClick={() => setIsWorkspaceListOpen((isOpen) => !isOpen)}
               >
                 <span>{workspace.name}</span>
-                {isWorkspaceListOpen ? <ArrowDown /> : <ArrowUp/>}
+                {isWorkspaceListOpen ? <ArrowDown/> : <ArrowUp/>}
               </button>
             </div>
             {isWorkspaceListOpen && (

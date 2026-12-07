@@ -8,6 +8,7 @@ import {
     type WorkspaceMemberSummary,
 } from "../../../../lib/http/client";
 import ProjectCard from "./projectCard";
+import { ProjectLoadingSkeleton } from "./projectLoadingSkeleton";
 
 
 
@@ -26,7 +27,7 @@ export default function ProjectPage({
         queryKey: ["workspaceMember", workspaceId],
         queryFn: getWorkspaceMember,
     });
-    const canCreateProject = data?.currentUserRole === "OWNER";
+    const canCreateProject = data?.currentUserRole === "OWNER" || data?.currentUserRole === "ADMIN";
     const activeWorkspaceMembers =
         workspaceData
             ?.find((workspace: WorkspaceMemberSummary) => workspace.id === workspaceId)
@@ -56,26 +57,26 @@ export default function ProjectPage({
                 </button>}
             </header>
             {isLoading ? (
-        <div className="flex flex-col items-center justify-center">
-          <span
-            aria-hidden="true"
-            className="mt-10 h-10 w-10 animate-spin rounded-full border-2 border-white/35 border-t-white"
-          />
-          <span>Loading Project...</span>
-        </div> 
-            
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] gap-3">
+            {Array.from({length: 6}, (_, index) =>(
+              <ProjectLoadingSkeleton key={index}/> 
+              ))}
+            </div>   
+
         ) : isError ? (
         <p className="mt-3 text-sm text-rose-300">
           Could not load your project. Please try again.
         </p>
        ) : (
            (data?.projects.length ?? 0) > 0 ? (
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] gap-3">
                 {data?.projects.map((project: ProjectSummary) => (
                     <ProjectCard
                         key={project.id}
                         {...project}
+                        workspaceId={workspaceId}
                         members={project.members ?? []}
+                        canCreateProject={canCreateProject}
                         workspaceMembers={activeWorkspaceMembers}
                     />
                 ))}

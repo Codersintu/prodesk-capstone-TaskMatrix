@@ -4,8 +4,9 @@ import {
   getInvitation,
   type InvitationSummary,
 } from "../../../../lib/http/client";
+import InvitationLoader from "./InvitationLoader";
 
-export default function InvitationPage() {
+export default function InvitationPage({ workspaceId }: { workspaceId: string }) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["invitations"],
     queryFn: getInvitation,
@@ -38,13 +39,7 @@ export default function InvitationPage() {
       </header>
 
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center">
-          <span
-            aria-hidden="true"
-            className="mt-10 h-10 w-10 animate-spin rounded-full border-2 border-white/35 border-t-white"
-          />
-          <span>Loading invitations...</span>
-        </div>
+         <InvitationLoader/>
       ) : isError ? (
         <p className="mt-3 text-sm text-rose-300">
           Could not load your invitations. Please try again.

@@ -34,6 +34,29 @@ export default function InvitationCard({ invitation }: InvitationCardProps) {
     },
   });
 
+  const declineInvitation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(
+        `/api/auth/Invitemember/decline/${encodeURIComponent(id)}`,
+        { method: "POST" }
+      );
+      const result = await response.json();
+
+      if (!response.ok) {
+        toast.error(result?.message ?? "Unable to decline invitation.");
+      }
+
+      return result;
+    },
+    onSuccess: async () => {
+      toast.success("Invitation declined.");
+      await queryClient.invalidateQueries({ queryKey: ["invitations"] });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+  });
+
 
   const senderName =
      invitation.invitedBy?.name ??
@@ -74,8 +97,10 @@ export default function InvitationCard({ invitation }: InvitationCardProps) {
             <button
               className="border border-[#222] rounded-sm px-2 py-1 cursor-pointer"
               type="button"
+              disabled={declineInvitation.isPending}
+              onClick={() => declineInvitation.mutate(invitation.id)}
             >
-              Decline
+              {declineInvitation.isPending ? "Declining..." : "Decline"}
             </button>
             <button
               className="flex items-center gap-2 cursor-pointer rounded-sm bg-blue-500 px-3 py-1 disabled:cursor-not-allowed disabled:opacity-60"

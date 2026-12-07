@@ -11,13 +11,15 @@ import Arrright from "../../Icon/Arrright";
 import Crossline from "../../Icon/Crossline";
 import FolderIcon from "../../Icon/FolderIcon";
 import { toast } from "react-toastify";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getWorkspaceMember } from "../../../../lib/http/client";
+import { ArrowRight } from "lucide-react";
 
 type CreateprojectModelProps = {
   workspaceId: string;
   onClose?: () => void;
 };
+
 export default function CreateprojectModel({
   workspaceId,
   onClose,
@@ -25,9 +27,10 @@ export default function CreateprojectModel({
     
   const methods = useForm<ProjectModelFormInput, unknown, projectModelInput>({
     resolver: zodResolver(projectModelSchema),
-    defaultValues:{
-      projectMemberIds: []
-    }
+    defaultValues: {
+      workspaceId,
+      projectMemberIds: [],
+    },
   });
 
   const {
@@ -35,7 +38,7 @@ export default function CreateprojectModel({
     handleSubmit,
     formState: { errors, isSubmitting },
   } = methods;
-
+  const queryClient = useQueryClient();
 
   const {data} = useQuery({
     queryKey: ["workspaceMember", workspaceId],
@@ -52,7 +55,7 @@ export default function CreateprojectModel({
         body: JSON.stringify({
           workspaceId: workspaceId,
           name: values.name,
-          status: "ACTIVE",
+          status:values.status ?? "ACTIVE",
           projectMemberIds: values.projectMemberIds ?? [],
           description: values.description,
           deadline: values.deadline
@@ -70,6 +73,12 @@ export default function CreateprojectModel({
       }
 
       toast.success("project created successfully");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["projectdata", workspaceId] }),
+        queryClient.invalidateQueries({
+          queryKey: ["workspaceDetails", workspaceId],
+        }),
+      ]);
       onClose?.();
     } catch (error) {
       toast.error(
@@ -105,6 +114,7 @@ export default function CreateprojectModel({
             </button>
           )}
 
+
           <div className="flex items-start gap-4 pr-8">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-violet-400/20 bg-violet-500/10 text-violet-300">
               <FolderIcon />
@@ -133,7 +143,7 @@ export default function CreateprojectModel({
           <div>
             <label
               className="mb-2 block text-sm font-medium text-white/85"
-              htmlFor="workspace-name"
+              htmlFor="project-name"
             >
               Project name <span className="text-violet-300">*</span>
             </label>
@@ -162,14 +172,14 @@ export default function CreateprojectModel({
             {errors.name ? (
               <p
                 className="mt-2 text-xs text-rose-300"
-                id="workspace-name-error"
+                id="project-name-error"
               >
                 {errors.name.message}
               </p>
             ) : (
               <p
                 className="mt-2 text-xs text-white/40"
-                id="workspace-name-hint"
+                id="project-name-hint"
               >
                 Choose a name your team will recognize.
               </p>
@@ -283,7 +293,7 @@ export default function CreateprojectModel({
               ) : (
                 <>
                   Create project
-                  <Arrright />
+                  <ArrowRight  className="w-4 h-4"/>
                 </>
               )}
             </button>

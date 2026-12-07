@@ -26,12 +26,11 @@ export default function Workspace({
     const pageByView = {
         overview: Overview,
         tasks: KanbanBoard,
-        Invite:InvitationPage   
+        projects: ProjectPage,
+        members: MemberPage,
+        Invite: InvitationPage,
     };
-    const ActivePage =
-        activeView === "members" || activeView === "projects"
-            ? null
-            : pageByView[activeView];
+    const ActivePage = pageByView[activeView];
 
     return (
         <div className="flex min-h-dvh flex-col">
@@ -39,13 +38,7 @@ export default function Workspace({
             <div className="flex min-h-0 flex-1 mt-3">
                 <Sidebar activeView={activeView} onViewChange={setActiveView} />
                 <main className="min-w-0 flex-1" aria-label="Workspace content">
-                    {activeView === "members" ? (
-                        <MemberPage workspaceId={workspace.id} />
-                    ) : activeView === "projects" ? (
-                        <ProjectPage workspaceId={workspace.id} />
-                    ) : (
-                        ActivePage && <ActivePage />
-                    )}
+                    {ActivePage && <ActivePage workspaceId={workspace.id} />}
                 </main>
             </div>
         </div>

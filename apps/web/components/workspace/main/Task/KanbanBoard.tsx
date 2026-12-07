@@ -1,145 +1,225 @@
-import TaskCard from "@repo/ui/taskCard";
+"use client";
+
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { DndContext, type DragEndEvent } from "@dnd-kit/core";
+import {
+  getAllProject,
+  getTasksByProject,
+  updateTaskStatus,
+  type TaskSummary,
+} from "../../../../lib/http/client";
+import TaskCard from "./TaskCard";
+import CreatetaskModel from "./CreatetaskModel";
+import TaskColumn from "./TaskColumn";
+import { toast } from "react-toastify";
 
 const taskColumns = [
-    {
-        name: "TODO" as const,
-        tasks: [
-            {
-                title: "Set up contact form",
-                description: "Form with validation and a clear success state.",
-                priority: "Low" as const,
-                status: "Todo" as const,
-                dueDate: "Nov 28",
-                assigneeInitials: "SK",
-            },
-            {
-                title: "Run accessibility checks",
-                description: "Check colour contrast, focus order and screen reader labels.",
-                priority: "Medium" as const,
-                status: "Todo" as const,
-                dueDate: "Dec 2",
-            },
-        ],
-    },
-    {
-        name: "IN PROGRESS" as const,
-        tasks: [
-            {
-                title: "Build responsive navigation",
-                description: "Desktop menu and mobile drawer with accessible keyboard support.",
-                priority: "High" as const,
-                status: "In Progress" as const,
-                dueDate: "Nov 22",
-                assigneeInitials: "PN",
-                commentCount: 1,
-            },
-            {
-                title: "Write pricing page copy",
-                description: "Draft plan descriptions, feature lists and FAQs.",
-                priority: "Medium" as const,
-                status: "In Progress" as const,
-                dueDate: "Nov 24",
-                assigneeInitials: "AI",
-            },
-        ],
-    },
-    {
-        name: "DONE" as const,
-        tasks: [
-            {
-                title: "Audit existing site content",
-                description: "Review every page and list what to keep, rewrite or remove.",
-                priority: "Medium" as const,
-                status: "Done" as const,
-                dueDate: "Nov 10",
-                assigneeInitials: "PN",
-            },
-            {
-                title: "Create new sitemap",
-                description: "Define the page structure and navigation for the new website.",
-                priority: "Medium" as const,
-                status: "Done" as const,
-                dueDate: "Nov 12",
-                assigneeInitials: "AI",
-            },
-            {
-                title: "Design homepage layout",
-                description: "Wireframes and high-fidelity mockups for the new homepage.",
-                priority: "High" as const,
-                status: "Done" as const,
-                dueDate: "Nov 16",
-                assigneeInitials: "AS",
-                commentCount: 2,
-            },
-        ],
-    },
-];
+  { name: "TODO", label: "To do" },
+  { name: "IN_PROGRESS", label: "In progress" },
+  { name: "IN_REVIEW", label: "In review" },
+  { name: "DONE", label: "Done" },
+] as const;
 
-export default function KanbanBoard() {
-    return (
-        <section className="h-full overflow-y-auto p-4 text-white sm:p-5" aria-label="Project tasks">
-            <nav aria-label="Breadcrumb" className="mb-2 text-[10px] text-[#8a8a8a]">
-                Projects <span className="mx-1">/</span> <span className="text-[#b8b8b8]">Website redesign</span>
-            </nav>
-            <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <div className="flex items-center gap-2">
-                        <h1 className="text-base font-semibold">Website redesign</h1>
-                        <span className="rounded-full bg-emerald-950/70 px-2 py-0.5 text-[9px] text-emerald-400">Active</span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-[#a3a3a3]">
-                        Redesign the marketing website with a cleaner look and faster pages.
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
-                    <div className="flex -space-x-1.5" aria-label="4 project members">
-                        {["SK", "AS", "PN", "AI"].map((initials, index) => (
-                            <span
-                                key={initials}
-                                className={`flex h-6 w-6 items-center justify-center rounded-full border border-[#080808] text-[8px] font-medium ${
-                                    index % 2 === 0 ? "bg-cyan-950 text-cyan-300" : "bg-amber-950 text-amber-300"
-                                }`}
-                                aria-label={initials}
-                            >
-                                {initials}
-                            </span>
-                        ))}
-                    </div>
-                    <span className="hidden text-[9px] text-[#a3a3a3] sm:inline">4 members</span>
-                    <button
-                        type="button"
-                        className="flex items-center gap-1.5 rounded-md bg-[#7057ef] px-3 py-2 text-[10px] font-medium hover:bg-[#806af4]"
-                    >
-                        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-3 w-3">
-                            <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                        </svg>
-                        Add Task
-                    </button>
-                </div>
-            </header>
+function isTaskStatus(status: unknown): status is TaskSummary["status"] {
+  return taskColumns.some((column) => column.name === status);
+}
 
-            <div className="grid min-w-[42rem] grid-cols-3 gap-3">
-                {taskColumns.map((column) => (
-                    <section key={column.name} className="min-w-0 rounded-md border border-[#222] bg-[#090909] p-2.5" aria-label={column.name}>
-                        <header className="mb-2 flex items-center justify-between">
-                            <h2 className="text-[10px] font-semibold tracking-wide">{column.name}</h2>
-                            <div className="flex items-center gap-2">
-                                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#242424] px-1 text-[8px] text-[#c4c4c4]">
-                                    {column.tasks.length}
-                                </span>
-                                <button type="button" aria-label={`Add task to ${column.name}`} className="text-sm leading-none text-[#a3a3a3] hover:text-white">
-                                    +
-                                </button>
-                            </div>
-                        </header>
-                        <div className="flex flex-col gap-2">
-                            {column.tasks.map((task) => (
-                                <TaskCard key={task.title} {...task} />
-                            ))}
-                        </div>
-                    </section>
-                ))}
+const priorityLabels: Record<TaskSummary["priority"], "Low" | "Medium" | "High" | "Urgent"> = {
+  LOW: "Low",
+  MEDIUM: "Medium",
+  HIGH: "High",
+  URGENT: "Urgent",
+};
+
+export type StatusProps = {
+  taskId: string;
+  status: TaskSummary["status"];
+}
+
+function getTaskDate(date: string | null) {
+  if (!date) return "No due date";
+  return new Date(date).toLocaleDateString();
+}
+
+export default function KanbanBoard({
+  workspaceId,
+}: {
+  workspaceId: string;
+}) {
+  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [createTaskOpen, setCreateTaskOpen] = useState(false);
+
+  const projectsQuery = useQuery({
+    queryKey: ["projectdata", workspaceId],
+    queryFn: () => getAllProject(workspaceId),
+  });
+
+  const projects = projectsQuery.data?.projects ?? [];
+  const projectId = projects.some((project) => project.id === selectedProjectId)
+    ? selectedProjectId
+    : (projects[0]?.id ?? "");
+  const selectedProject = projects.find((project) => project.id === projectId);
+
+  const tasksQuery = useQuery({
+    queryKey: ["tasks", projectId],
+    queryFn: () => getTasksByProject(projectId),
+    enabled: Boolean(projectId),
+  });
+
+  const queryClient = useQueryClient();
+
+  const updateStatus = useMutation({
+    mutationFn: ({ taskId, status }: StatusProps) =>
+      updateTaskStatus(taskId, status),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["tasks", projectId] });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+  });
+
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || !projectId) return;
+
+    const taskId = String(active.id);
+    const nextStatus = over.data.current?.status;
+    const currentStatus = active.data.current?.status;
+
+    if (!isTaskStatus(nextStatus)) return;
+    if (currentStatus === nextStatus) return;
+
+    updateStatus.mutate({ taskId, status: nextStatus });
+  };
+
+  return (
+      <DndContext onDragEnd={handleDragEnd}>
+        <section
+          className="h-full overflow-y-auto p-4 text-white sm:p-5"
+          aria-label="Project tasks"
+        >
+          <nav
+            aria-label="Breadcrumb"
+            className="mb-2 text-[10px] text-[#8a8a8a]"
+          >
+            Projects <span className="mx-1">/</span>{" "}
+            <span className="text-[#b8b8b8]">Tasks</span>
+          </nav>
+
+          <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <label
+                htmlFor="task-project"
+                className="mb-2 block text-xl font-semibold text-[#a3a3a3]"
+              >
+                Project
+              </label>
+              {projectsQuery.isLoading ? (
+                <p className="text-sm text-gray-400">Loading projects...</p>
+              ) : projectsQuery.isError ? (
+                <p role="alert" className="text-sm text-rose-300">
+                  Could not load projects: {projectsQuery.error.message}
+                </p>
+              ) : projects.length === 0 ? (
+                <p className="text-sm text-gray-400">
+                  No projects are available in this workspace.
+                </p>
+              ) : (
+                <select
+                  id="task-project"
+                  value={projectId}
+                  onChange={(event) => setSelectedProjectId(event.target.value)}
+                  className="min-w-56 rounded-md border border-[#333] bg-[#111] px-3 py-2 text-sm text-white"
+                >
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.id}>
+                      {project.name}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
+
+            {selectedProject && (
+              <button
+                type="button"
+                onClick={() => setCreateTaskOpen(true)}
+                className="rounded-md bg-[#7057ef] px-3 py-2 text-xs font-medium hover:bg-[#806af4]"
+              >
+                Add task
+              </button>
+            )}
+          </header>
+
+          {selectedProject && (
+            <h1 className="mb-4 text-base font-semibold">
+              {selectedProject.name}
+            </h1>
+          )}
+
+          {tasksQuery.isLoading && projectId ? (
+            <p className="text-sm text-gray-400">Loading tasks...</p>
+          ) : tasksQuery.isError ? (
+            <p role="alert" className="text-sm text-rose-300">
+              Could not load tasks: {tasksQuery.error.message}
+            </p>
+          ) : selectedProject ? (
+            <div className="grid min-w-2xl grid-cols-4 gap-3">
+              {taskColumns.map((column) => {
+                const tasks =
+                  tasksQuery.data?.tasks.filter(
+                    (task) => task.status === column.name,
+                  ) ?? [];
+
+                return (
+                    <TaskColumn key={column.name} column={column} tasks={tasks}>
+                    <div className="flex flex-col gap-2">
+                      {tasks.map((task) => {
+                        const assignee = task.assignees[0]?.user;
+                        const assigneeName =
+                          assignee?.name ?? assignee?.email ?? "";
+
+                        return (
+                          <TaskCard
+                            key={task.id}
+                            id={task.id}
+                            title={task.title}
+                            description={task.description ?? ""}
+                            priority={priorityLabels[task.priority]}
+                            status={task.status}
+                            dueDate={getTaskDate(task.dueDate)}
+                            assigneeInitials={
+                              assigneeName
+                                ? assigneeName.slice(0, 2).toUpperCase()
+                                : undefined
+                            }
+                          />
+                        );
+                      })}
+                      {tasks.length === 0 && (
+                        <p className="py-2 text-center text-xs text-gray-500">
+                          No tasks
+                        </p>
+                      )}
+                    </div>
+                    </TaskColumn>
+                );
+              })}
+            </div>
+          ) : null}
         </section>
-    );
+
+
+      {createTaskOpen && selectedProject && (
+        <CreatetaskModel
+          projectId={selectedProject.id}
+          projectMembers={
+            selectedProject.members?.map(({ user }) => user) ?? []
+          }
+          onClose={() => setCreateTaskOpen(false)}
+        />
+      )}
+      </DndContext>
+  );
 }
