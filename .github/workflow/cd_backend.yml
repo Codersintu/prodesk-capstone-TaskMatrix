@@ -22,5 +22,5 @@ jobs:
           file: ./docker/Dockerfile.backend
           push: true
           tags: taskmatrix/taskmatrix-app-backend:${{ github.sha }}
-
           
+
