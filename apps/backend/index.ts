@@ -13,6 +13,8 @@ app.get("/", (req, res) => {
   res.send("Hello, World!");
 });
 
+console.log("hello world")
+
 app.use("/api",workspaceRouter);
 app.use("/api",projectRouter);
 app.use("/api",taskRouter);
