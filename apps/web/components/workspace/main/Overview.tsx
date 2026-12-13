@@ -24,7 +24,7 @@ type OverviewProjectCardProps = {
 
 
 export default function Overview({ workspaceId }: { workspaceId: string }) {
-    const {data,isLoading,isPending} = useQuery({
+    const {data,isLoading} = useQuery({
         queryKey: ["workspaceDetails", workspaceId],
         queryFn: () => getWorkspaceDetails(workspaceId),
         staleTime: 10 * 60 * 1000, 

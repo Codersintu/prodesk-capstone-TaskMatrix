@@ -16,17 +16,19 @@ export default async function WorkspaceHomePage() {
     redirect("/signin");
   }
 
-  const response = await fetchBackend("/api/getworkspace",{
-    method:"GET"
+  const response = await fetchBackend("/api/getworkspace", {
+    method: "GET",
+    signal: AbortSignal.timeout(15_000),
   });
 
   if (!response.ok) {
-    throw new Error("Unable to load your workspaces.");
+    throw new Error("The workspace service is temporarily unavailable.");
   }
 
   const { allWorkspace } = (await response.json()) as {
     allWorkspace: WorkspaceSummary[];
   };
+  
   const workspace = allWorkspace[0];
 
   if (!workspace) {

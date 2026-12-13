@@ -304,6 +304,10 @@ export type WorkspaceOverview = {
   id: string;
   name: string;
   description: string | null;
+  createdAt: string;
+  memberships:{
+    id: string
+  }[],
   stats: {
     projectCount: number;
     activeTasks: number;

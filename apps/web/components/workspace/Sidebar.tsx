@@ -7,8 +7,9 @@ import TaskIcon from "./Icon/TaskIcon";
 import Overview from "./Icon/OverviewIcon";
 import MemberIcon from "./Icon/MemberIcon";
 import InvitationIcon from "./Icon/InvitationIcon";
+import { Settings } from "lucide-react";
 
-export type WorkspaceView = "overview" | "tasks" | "projects" | "members" | "Invite";
+export type WorkspaceView = "overview" | "tasks" | "projects" | "members" | "Invite" | "setting";
 
 type SidebarProps = {
   activeView: WorkspaceView;
@@ -125,41 +126,17 @@ export default function Sidebar({ activeView, onViewChange }: SidebarProps) {
         />
       </nav>
 
-      <button
-        type="button"
-        className="flex h-10 w-full items-center rounded-lg text-[#b8b8b8] hover:bg-[#181818] hover:text-white"
-      >
-        <span className="flex h-10 w-12 shrink-0 items-center justify-center">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            fill="none"
-            className="h-5 w-5"
-          >
-            <path
-              d="M8 2.8h4l.5 2a5.5 5.5 0 0 1 1.2.7l2-.6 2 3.4-1.5 1.4v1.4l1.5 1.4-2 3.4-2-.6a5.5 5.5 0 0 1-1.2.7l-.5 2H8l-.5-2a5.5 5.5 0 0 1-1.2-.7l-2 .6-2-3.4 1.5-1.4v-1.4L2.3 8.9l2-3.4 2 .6a5.5 5.5 0 0 1 1.2-.7l.5-2Z"
-              stroke="currentColor"
-              strokeWidth="1.2"
-              strokeLinejoin="round"
-            />
-            <circle
-              cx="10"
-              cy="10.4"
-              r="2.2"
-              stroke="currentColor"
-              strokeWidth="1.2"
-            />
-          </svg>
-        </span>
-        <motion.span
-          initial={false}
-          animate={{ opacity: expanded ? 1 : 0, width: expanded ? "auto" : 0 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
-          className="overflow-hidden whitespace-nowrap pr-3"
-        >
-          Settings
-        </motion.span>
-      </button>
+      <div className="mb-20">
+          <NavItem
+          label="setting"
+          view="setting"
+          activeView={activeView}
+          expanded={expanded}
+          onViewChange={onViewChange}
+          icon={<Settings/>}
+          />
+    
+      </div>
     </motion.aside>
   );
 }

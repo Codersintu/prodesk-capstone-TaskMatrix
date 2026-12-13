@@ -9,6 +9,7 @@ import Overview from "./main/Overview";
 import ProjectPage from "./main/project/ProjectPage";
 import type { WorkspaceView } from "./Sidebar";
 import InvitationPage from "./main/Invitation/InvitationPage";
+import SettingPage from "./main/setting/SettingPage";
 
 type WorkspaceSummary = {
     id: string;
@@ -29,15 +30,18 @@ export default function Workspace({
         projects: ProjectPage,
         members: MemberPage,
         Invite: InvitationPage,
+        setting: SettingPage
     };
     const ActivePage = pageByView[activeView];
 
     return (
-        <div className="flex min-h-dvh flex-col">
-            <Topbar workspace={workspace} workspaces={workspaces} />
-            <div className="flex min-h-0 flex-1 mt-3">
+        <div className="flex h-dvh flex-col overflow-hidden">
+            <div className="shrink-0">
+                <Topbar workspace={workspace} workspaces={workspaces} />
+            </div>
+            <div className="mt-3 flex min-h-0 flex-1 overflow-hidden">
                 <Sidebar activeView={activeView} onViewChange={setActiveView} />
-                <main className="min-w-0 flex-1" aria-label="Workspace content">
+                <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden" aria-label="Workspace content">
                     {ActivePage && <ActivePage workspaceId={workspace.id} />}
                 </main>
             </div>
