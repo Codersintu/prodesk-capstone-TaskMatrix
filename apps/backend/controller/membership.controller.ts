@@ -417,12 +417,97 @@ export const updateMemberfromWorkspace: RequestHandler = async (req, res) => {
       },
     });
     return res.status(200).json({
-      message: "Member role updated",
+      message: "Membership role updated",
       membership: updatedMembership,
     });
 
   } catch (error) {
     console.error("Failed to update member role:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+}
+
+
+export const TransferOwnerships: RequestHandler= async(req,res)=> {
+  try {
+    const requesterId= res.locals.userId;
+    const workspaceId= res.locals.paramsId;
+
+    if (typeof requesterId !== "string") {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    };
+
+    const bodyResult = z.object({ userId: z.string().uuid() }).safeParse(req.body);
+    if (!bodyResult.success) {
+      res.status(400).json({ message: "A valid userId is required" });
+      return;
+    }
+    const { userId } = bodyResult.data;
+
+    const memberships=await prisma.membership.findUnique({
+      where:{
+        workspaceId_userId:{
+          workspaceId,
+          userId: requesterId
+        }
+      },
+      select:{role: true, status: true}
+    });
+
+    if (!memberships || memberships.role !== "OWNER" || memberships.status !== "ACTIVE") {
+      res.status(403).json({ message: "Only an active owner can transfer ownership" });
+      return;
+    };
+
+    const userMemberships= await prisma.membership.findUnique({
+      where:{
+        workspaceId_userId:{
+          workspaceId,
+          userId
+        }
+      },
+      select:{role: true, status: true}
+    });
+
+    if (
+      !userMemberships ||
+      userMemberships.status !== "ACTIVE" ||
+      (userMemberships.role !== "ADMIN" && userMemberships.role !== "MEMBER")
+    ) {
+      res.status(403).json({ message: "Select an active admin or member of this workspace" });
+      return;
+    };
+
+    await prisma.$transaction(async (tx) => {
+      await tx.membership.update({
+        where: {
+          workspaceId_userId: {
+            workspaceId,
+            userId,
+          },
+        },
+        data: {
+          role: "OWNER",
+        },
+      });
+
+      await tx.membership.update({
+        where: {
+          workspaceId_userId: {
+            workspaceId,
+            userId: requesterId,
+          },
+        },
+        data: {
+          role: "ADMIN",
+        },
+      });
+    });
+
+    return res.status(200).json({ message: "Ownership transferred successfully" });
+  } catch (error) {
+    console.error("Failed to transfer workspace ownership:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
 }

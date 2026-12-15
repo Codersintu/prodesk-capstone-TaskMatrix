@@ -178,7 +178,7 @@ export const getWorkspacedetailsByworkspaceId: RequestHandler = async (req, res)
       await Promise.all([
         prisma.workspace.findUnique({
           where: { id: workspaceId },
-          select: { id: true, name: true, description: true },
+          select: { id: true, name: true, description: true, createdAt: true, memberships:{select:{id:true}} },
         }),
         prisma.project.count({ where: visibleProjectFilter }),
         prisma.task.groupBy({
@@ -331,3 +331,167 @@ export const getWorkspacedetailsByworkspaceId: RequestHandler = async (req, res)
     return res.status(500).json({ message: "Internal server error" });
   }
 };
+
+
+export const updateWorkspace: RequestHandler = async (req, res) => {
+  const workspaceIdResult = z.string().uuid().safeParse(req.params.workspaceId);
+  if (!workspaceIdResult.success) {
+    res.status(400).json({ message: "Invalid workspace ID" });
+    return;
+  }
+
+  const bodyResult = workspaceSchema.safeParse(req.body);
+  if (!bodyResult.success) {
+    res.status(400).json({
+      message: "Validation failed",
+      errors: bodyResult.error.issues,
+    });
+    return;
+  }
+
+  try {
+    const userId = res.locals.userId;
+    if (typeof userId !== "string") {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+
+    const workspaceId = workspaceIdResult.data;
+    const membership = await prisma.membership.findUnique({
+      where: {
+        workspaceId_userId: {
+          workspaceId,
+          userId,
+        },
+      },
+      select: { role: true, status: true },
+    });
+
+    if (
+      !membership ||
+      membership.status !== "ACTIVE" ||
+      (membership.role !== "OWNER" && membership.role !== "ADMIN")
+    ) {
+      res.status(403).json({ message: "You cannot update this workspace" });
+      return;
+    }
+
+    const workspace = await prisma.workspace.update({
+      where: { id: workspaceId },
+      data: bodyResult.data,
+    });
+
+    return res.status(200).json({
+      message: "Workspace updated successfully",
+      workspace,
+    });
+  } catch (error: unknown) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002"
+    ) {
+      res.status(409).json({ message: "A workspace with this name already exists" });
+      return;
+    }
+
+    console.error("Failed to update workspace:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+
+export const deleteWorkspace: RequestHandler = async (req, res) => {
+  const workspaceIdResult = z.string().uuid().safeParse(req.params.workspaceId);
+  
+  if (!workspaceIdResult.success) {
+    res.status(400).json({ message: "Invalid workspace ID" });
+    return;
+  }
+
+  try {
+    const requesterId = res.locals.userId;
+    if (typeof requesterId !== "string") {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+
+    const workspaceId = workspaceIdResult.data;
+
+    const membership = await prisma.membership.findUnique({
+      where: {
+        workspaceId_userId: {
+          userId: requesterId,
+          workspaceId,
+        },
+      },
+      select: { role: true, status: true },
+    });
+
+    if (
+      !membership ||
+      membership.status !== "ACTIVE" ||
+      membership.role !== "OWNER"
+    ) {
+      res.status(403).json({ message: "Only an active workspace owner can delete this workspace" });
+      return;
+    }
+
+    await prisma.workspace.delete({
+      where: { id: workspaceId },
+    });
+
+    return res.status(200).json({ message: "Workspace deleted successfully" });
+  } catch (error: unknown) {
+    console.error("Failed to delete workspace:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+
+export const leavemembershipOfWorkspace: RequestHandler= async (req,res)=> {
+  const workspaceIdParams= z.string().uuid().safeParse(req.params.workspaceId);
+  if(!workspaceIdParams.success){
+    return res.status(400).json({message: "Invalid workspace ID"});
+  };
+
+  try {
+    const requesterId= res.locals.userId;
+    const workspaceId= workspaceIdParams.data;
+
+    if (typeof requesterId !== "string") {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    };
+
+    const memberships= await prisma.membership.findUnique({
+      where: {
+        workspaceId_userId:{
+          workspaceId,
+          userId: requesterId
+        }
+      },
+      select: {role: true, status: true}
+    });
+
+    if(!memberships || memberships.status !== "ACTIVE" || (memberships.role !== "MEMBER" && memberships.role !== "ADMIN")){
+      res.status(400).json({message: "Only an active workspace admin or member can leave this workspace"});
+      return;
+    };
+
+  await prisma.membership.delete({
+      where: {
+        workspaceId_userId:{
+          workspaceId,
+          userId: requesterId
+        }
+      },
+  });
+
+    return res.status(200).json({message: "You have successfully left the workspace."});
+
+  } catch (error) {
+    return res.status(500).json({message: "Internal server error!"})
+  }
+}

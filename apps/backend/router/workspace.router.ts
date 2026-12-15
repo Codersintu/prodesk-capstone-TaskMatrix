@@ -2,9 +2,12 @@ import { Router } from "express";
 import { requireAuth } from "../middleware/requireAuth";
 import {
   createWorkspace,
+  deleteWorkspace,
   getWorkspaceByuserId,
   getWorkspaceByworkspaceId,
   getWorkspacedetailsByworkspaceId,
+  leavemembershipOfWorkspace,
+  updateWorkspace,
   validateWorkspace,
 } from "../controller/workspace.controller";
 
@@ -19,5 +22,8 @@ router.get(
 );
 
 router.get("/workspacedetails/:workspaceId", requireAuth, getWorkspacedetailsByworkspaceId);
+router.put("/workspace/update/:workspaceId", requireAuth, updateWorkspace);
+router.delete("/workspace/delete/:workspaceId", requireAuth, deleteWorkspace)
+router.delete("/workspace/leavemembership/:workspaceId", requireAuth, leavemembershipOfWorkspace)
 
 export default router;

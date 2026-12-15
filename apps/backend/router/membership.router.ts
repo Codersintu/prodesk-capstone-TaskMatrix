@@ -7,6 +7,7 @@ import {
   getMyInvitations,
   membershipCreate,
   MembershipValidator,
+  TransferOwnerships,
   updateMemberfromWorkspace,
   validateParamsId,
 } from "../controller/membership.controller";
@@ -49,5 +50,7 @@ router.put(
   validateParamsId,
   updateMemberfromWorkspace
 );
+
+router.put("/memberships/transfer/:workspaceId", requireAuth, validateParamsId, TransferOwnerships);
 
 export default router;

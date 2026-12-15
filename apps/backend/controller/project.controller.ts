@@ -261,13 +261,6 @@ export const updateProject: RequestHandler = async (req, res) => {
     const userId = res.locals.userId;
     const projectId = projectIdResult.data;
     const { name, description, status, deadline } = req.body;
-    console.log("Received project update request:", {
-      projectId,
-      name,
-      description,
-      status,
-      deadline,
-    });
 
     const project = await prisma.project.findUnique({
       where: { id: projectId },
