@@ -113,7 +113,7 @@ export default function DangerZone({workspaceId}:{workspaceId: string}) {
           type="button"
           onClick={()=> setTransferConfirmOpen(true)}
           disabled={!canTransferOwnerships}
-          className={`shrink-0 rounded-md border border-[#252525] px-3 py-1.5 text-[14px] font-medium text-white transition hover:bg-[#151515] ${!canTransferOwnerships ? "text-[#646161]": null}`}
+          className={`shrink-0 cursor-pointer disabled:text-[#555252] disabled:cursor-not-allowed disabled:opacity-60 rounded-md border border-[#252525] px-3 py-1.5 text-[14px] font-medium text-white transition hover:bg-[#151515]`}
         >
           Transfer Ownership
         </button>
@@ -133,7 +133,7 @@ export default function DangerZone({workspaceId}:{workspaceId: string}) {
           type="button"
           onClick={()=> leaveWorkspaceMutation.mutate(workspaceId)}
           disabled={leaveWorkspaceMutation.isPending || !AllowleaveWorkspace}
-          className={`shrink-0 disabled:cursor-not-allowed disabled:opacity-60 rounded-md border border-[#202020] px-3 py-1.5 text-[14px] font-medium text-[#f4f2f2] ${!AllowleaveWorkspace ? "text-[#767474]":null}`}
+          className={`shrink-0 disabled:cursor-not-allowed disabled:text-[#434141] disabled:opacity-60 cursor-pointer rounded-md border border-[#202020] px-3 py-1.5 text-[14px] font-medium text-[#f4f2f2]`}
         >
           {leaveWorkspaceMutation.isPending ? 
           <>
@@ -154,9 +154,14 @@ export default function DangerZone({workspaceId}:{workspaceId: string}) {
         </div>
         <button
           type="button"
-          onClick={()=>setDeleteConfirmOpen(true)}
-          disabled={!AllowdeleteWorkspace}
-          className={`shrink-0 cursor-pointer rounded-md bg-red-600 px-3 py-1.5 text-[14px] font-medium text-white transition hover:bg-red-500 ${!AllowdeleteWorkspace ? "disabled:cursor-not-allowed bg-red-300": null}`}
+          onClick={() => setDeleteConfirmOpen(true)}
+          disabled={isLoading || !AllowdeleteWorkspace}
+          title={
+            !AllowdeleteWorkspace
+              ? "Only the workspace owner can delete this workspace."
+              : undefined
+          }
+          className="shrink-0 cursor-pointer rounded-md bg-red-600 px-3 py-1.5 text-[14px] font-medium text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:bg-red-950 disabled:text-red-300 disabled:opacity-60 disabled:hover:bg-red-950"
         >
           Delete Workspace
         </button>
@@ -186,7 +191,7 @@ export default function DangerZone({workspaceId}:{workspaceId: string}) {
               <button
                 type="button"
                 onClick={() => setDeleteConfirmOpen(false)}
-                className="rounded-lg border border-white/15 px-4 py-2 text-sm text-gray-200 hover:bg-white/5"
+                className="rounded-lg border cursor-pointer border-white/15 px-4 py-2 text-sm text-gray-200 hover:bg-white/5"
               >
                 Cancel
               </button>
@@ -194,7 +199,7 @@ export default function DangerZone({workspaceId}:{workspaceId: string}) {
                 type="button"
                 disabled={handleDeleteWorkspace.isPending}
                 onClick={() => handleDeleteWorkspace.mutate(workspaceId)}
-                className="inline-flex min-w-40 items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex cursor-pointer min-w-40 items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {handleDeleteWorkspace.isPending
                   ? <>

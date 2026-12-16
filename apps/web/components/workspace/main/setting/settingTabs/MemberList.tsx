@@ -42,6 +42,7 @@ export function MemberList({workspaceId,setTransferConfirmOpen, memberships}: me
 
         onSuccess:()=>{
             toast.success("Ownerships Transfer succesfully!")
+            setTransferConfirmOpen();
             router.refresh();
         },
 
@@ -93,7 +94,7 @@ export function MemberList({workspaceId,setTransferConfirmOpen, memberships}: me
               <button
                 type="button"
                 onClick={setTransferConfirmOpen}
-                className="rounded-lg border border-white/15 px-4 py-2 text-sm text-gray-200 hover:bg-white/5"
+                className="rounded-lg cursor-pointer border border-white/15 px-4 py-2 text-sm text-gray-200 hover:bg-white/5"
               >
                 Cancel
               </button>
@@ -101,13 +102,14 @@ export function MemberList({workspaceId,setTransferConfirmOpen, memberships}: me
                 type="button"
                 disabled={!selectedMemberUserId || TransferMutation.isPending}
                 onClick={()=> TransferMutation.mutate(workspaceId)}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-w-40 items-center justify-center gap-2 cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm font-medium hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {TransferMutation.isPending ? <>
                     <span
                       aria-hidden="true"
-                      className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white"
+                      className="block shrink-0 h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white "
                     />
+                    Transfer...
                 </> : "Transfer Ownership"}
                 
               </button>
