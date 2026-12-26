@@ -4,9 +4,18 @@ import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
 import PersonIcon from "./workspace/Icon/PersonIcon";
 
-export default function Navbar() {
+export type LandingSection = "home" | "features" | "about";
+
+type NavbarProps = {
+  activeSection: LandingSection;
+  onSectionChange: (section: LandingSection) => void;
+};
+
+export default function Navbar({
+  activeSection,
+  onSectionChange,
+}: NavbarProps) {
   const { data: session } = useSession();
-  console.log(session);
 
   return (
     <div className="w-full mt-6">
@@ -19,10 +28,37 @@ export default function Navbar() {
         {/* feature */}
         <div className=" backdrop-blur-md border border-white/30 shadow-lg shadow-black/20 rounded-full">
           <ul className="flex justify-around items-center gap-15 py-3 px-5">
-            <li className="cursor-pointer ">Home</li>
+            <li>
+              <button
+                type="button"
+                aria-current={activeSection === "home" ? "page" : undefined}
+                onClick={() => onSectionChange("home")}
+                className={`cursor-pointer ${activeSection === "home" ? "text-violet-300" : ""}`}
+              >
+                Home
+              </button>
+            </li>
             <li className="cursor-pointer ">Pages</li>
-            <li className="cursor-pointer ">About</li>
-            <li className="cursor-pointer ">Features</li>
+            <li>
+              <button
+                type="button"
+                aria-current={activeSection === "about" ? "page" : undefined}
+                onClick={() => onSectionChange("about")}
+                className={`cursor-pointer ${activeSection === "about" ? "text-violet-300" : ""}`}
+              >
+                About
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                aria-current={activeSection === "features" ? "page" : undefined}
+                onClick={() => onSectionChange("features")}
+                className={`cursor-pointer ${activeSection === "features" ? "text-violet-300" : ""}`}
+              >
+                Features
+              </button>
+            </li>
           </ul>
         </div>
         {/* CTA button */}
