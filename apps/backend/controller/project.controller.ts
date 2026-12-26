@@ -25,7 +25,6 @@ export const createProject: RequestHandler = async (req, res) => {
     const createdById = res.locals.userId;
     const { workspaceId, name, description, status, deadline,projectMemberIds } = req.body;
 
-
     const checkEligible = await prisma.membership.findUnique({
       where: {
         workspaceId_userId: {
@@ -65,8 +64,6 @@ export const createProject: RequestHandler = async (req, res) => {
         },
         select: {userId: true},
       })
-
-
 
       if(activeMember.length !== projectMemberIds.length){
         res.status(400).json({
