@@ -1,8 +1,9 @@
 "use client";
 import { useSession } from "next-auth/react";
-import Navbar from "../Navbar";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import LoadingIndicator from "../Loading-indicator";
+import { HoverPrefetchLink } from "../hover-prefetch-link";
 
 export default function Hero(){
     const {data: session} = useSession();
@@ -24,13 +25,13 @@ export default function Hero(){
 
                 <div className="flex items-center justify-center mt-6 gap-10">
                     {session ? (
-                        <Link href="/workspace" className="bg-linear-to-t from-[#201f5e]/95 via-[#121075]/95 to-[#030254] backdrop-blur-md border border-white/30 shadow-lg shadow-black/20 rounded-full py-3 px-8 cursor-pointer"><span className="flex  items-center justify-center gap-2">Get Started <ArrowRight className="w-4 h-4"/></span></Link>
+                        <HoverPrefetchLink href="/workspace"><button className="bg-linear-to-t from-[#201f5e]/95 via-[#121075]/95 to-[#030254] backdrop-blur-md border border-white/30 shadow-lg shadow-black/20 rounded-full py-3 px-8 cursor-pointer"><span className="flex  items-center justify-center gap-2">Get Started <ArrowRight className="w-4 h-4"/> <LoadingIndicator/></span></button></HoverPrefetchLink>
                     ) : (
-                        <Link href="/signin">
+                        <HoverPrefetchLink href="/signin">
                             <div className="bg-linear-to-t from-[#201f5e]/95 via-[#121075]/95 to-[#030254] backdrop-blur-md border border-white/30 shadow-lg shadow-black/20 rounded-full py-3 px-8 cursor-pointer">
-                                Sign Up
+                                Sign Up <LoadingIndicator/>
                             </div>
-                        </Link>
+                        </HoverPrefetchLink>
                     )}
                      
                     <button className="cursor-pointer border border-white/30 shadow-lg shadow-black/20 rounded-full py-3 px-8">See how it works</button>
