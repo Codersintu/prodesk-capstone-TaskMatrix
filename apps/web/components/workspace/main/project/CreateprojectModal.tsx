@@ -44,8 +44,8 @@ export default function CreateprojectModel({
     queryKey: ["workspaceMember", workspaceId],
     queryFn: getWorkspaceMember,
   });
-  const currentWorkspace= data?.find((workspace)=> workspace.id === workspaceId);
 
+  const currentWorkspace= data?.find((workspace)=> workspace.id === workspaceId);
 
   const onsubmitProject: SubmitHandler<projectModelInput> = async (values) => {
     try {

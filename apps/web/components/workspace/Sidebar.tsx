@@ -108,7 +108,7 @@ export default function Sidebar({ activeView, onViewChange }: SidebarProps) {
         />
 
         <NavItem
-         label="Invitation"
+          label="Invitation"
           view="Invite"
           activeView={activeView}
           expanded={expanded}
@@ -116,7 +116,7 @@ export default function Sidebar({ activeView, onViewChange }: SidebarProps) {
           icon={<InvitationIcon/>}
         />
 
-          <NavItem
+        <NavItem
           label="Projects"
           view="projects"
           activeView={activeView}

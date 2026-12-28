@@ -23,6 +23,7 @@ export default async function WorkspacePage({
   const { workspaceId } =await params;
 
   const response = await fetchBackend("/api/getworkspace");
+  
   if (!response.ok) {
     throw new Error("Unable to load your workspaces.");
   }

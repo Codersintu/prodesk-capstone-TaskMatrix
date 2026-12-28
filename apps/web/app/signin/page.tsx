@@ -63,8 +63,12 @@ export default function SignInPage() {
       );
       router.push("/");
       router.refresh();
-    } catch(error:any) {
-      toast.error(error?.message || "Something went wrong. Please try again.");
+    } catch (error: unknown) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again.",
+      );
     }
   }
 
@@ -92,7 +96,7 @@ export default function SignInPage() {
             {mode === "signin" ? "Welcome back" : "Get started"}
           </p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight">
-            {mode === "signin" ? "Sign in to your account" : "Create your account"}2
+            {mode === "signin" ? "Sign in to your account" : "Create your account"}
           </h1>
           <p className="mt-3 leading-6 text-white/60">
             {mode === "signin"

@@ -12,7 +12,7 @@ type WorkspaceSummary = {
 export default async function WorkspaceHomePage() {
   const session = await getServerSession(authOptions);
 
-  if (!session?.user?.email) {
+  if (!session) {
     redirect("/signin");
   }
 
@@ -25,10 +25,11 @@ export default async function WorkspaceHomePage() {
     throw new Error("The workspace service is temporarily unavailable.");
   }
 
+
   const { allWorkspace } = (await response.json()) as {
     allWorkspace: WorkspaceSummary[];
   };
-  
+
   const workspace = allWorkspace[0];
 
   if (!workspace) {

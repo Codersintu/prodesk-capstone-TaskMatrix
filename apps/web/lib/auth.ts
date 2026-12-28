@@ -4,6 +4,10 @@ import prisma from "@repo/db/index";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 
+type credentialProps= {
+  email: string,
+  password: string
+};
 
 export const authOptions = {
   secret: process.env.NEXTAUTH_SECRET,
@@ -20,7 +24,7 @@ export const authOptions = {
         email: { label: "Email", type: "email" ,placeholder: "Enter your email"},
         password: { label: "Password", type: "password" ,placeholder: "Enter your password"},
       },
-      async authorize(credentials: any)
+      async authorize(credentials: credentialProps | undefined)
        {
         const email =
           typeof credentials?.email === "string"
@@ -37,7 +41,6 @@ export const authOptions = {
              where: { email },
              select: { id: true, email: true, name: true, image: true, password: true },
         });
-
 
         if (!user?.password) {
           return null;

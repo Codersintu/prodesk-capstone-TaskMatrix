@@ -22,7 +22,7 @@ export async function POST(request: Request) {
         email: user.email,
       },
     });
-  } catch (error:any) {
+  } catch (error: unknown) {
     if (error instanceof ZodError) {
       return NextResponse.json(
         {
@@ -33,7 +33,12 @@ export async function POST(request: Request) {
       );
     }
 
-    if (error.code === "P2002") {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002"
+    ) {
       return NextResponse.json(
         {
           status: "fail",
@@ -43,10 +48,18 @@ export async function POST(request: Request) {
       );
     }
 
+    const message =
+      typeof error === "object" &&
+      error !== null &&
+      "message" in error &&
+      typeof error.message === "string"
+        ? error.message
+        : "Internal Server Error";
+
     return NextResponse.json(
       {
         status: "error",
-        message: error.message || "Internal Server Error",
+        message,
       },
       { status: 500 }
     );

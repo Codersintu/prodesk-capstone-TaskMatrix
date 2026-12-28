@@ -10,14 +10,16 @@ export async function fetchBackend(
   init: RequestInit = {},
 ): Promise<Response> {
   const session = await getServerSession(authOptions);
+
   if (!session?.user?.email) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const secret = process.env.INTERNAL_API_SECRET;
   const backendUrl = process.env.BACKEND_URL;
+
   if (!secret || secret.length < 32 || !backendUrl) {
-    console.error("Backend authentication is not configured");
+  
     return Response.json(
       { error: "Backend authentication is not configured" },
       { status: 500 },
@@ -28,6 +30,7 @@ export async function fetchBackend(
     where: { email: session.user.email },
     select: { id: true },
   });
+  
   if (!user) {
     return Response.json({ error: "User not found" }, { status: 401 });
   }
